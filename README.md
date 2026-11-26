@@ -2,6 +2,12 @@
 
 Recordatorios personales para Android, sin Internet, publicidad ni registro. Kotlin, vistas XML y SQLite nativos; sin dependencias externas de interfaz.
 
+## 0.3.0
+- Paleta negro y rojo, tema oscuro por defecto en instalaciones nuevas; se respetan los ajustes anteriores.
+- Descripción con enlaces HTTP/HTTPS, enlaces Markdown, listas de viñetas y casillas `[ ]` / `[x]`. Los botones del editor insertan formatos y la vista previa permite marcar tareas. Las casillas de las tarjetas se guardan directamente en SQLite sin archivar automáticamente la nota.
+- Importar a Google Calendar desde la tarjeta o editor si hay fecha y hora. Abre un evento de 30 minutos con título y descripción para confirmar en Google Calendar; si no está instalada, abre su página de creación de eventos. Sin permisos de calendario, sin API ni sincronización automática. Cada exportación puede crear otro evento si se confirma.
+- Corrección de contexto Kotlin en el diálogo de intervalo.
+
 ## 0.2.0
 - Pantalla principal con pestañas Actuales y Hechos, botón flotante + y gesto de deslizamiento a la derecha para archivar o recuperar. También disponible mediante pulsación larga.
 - Editor de pantalla completa: título obligatorio, descripción, fecha/hora límite opcionales y fecha/hora de inicio de avisos (ahora por defecto).

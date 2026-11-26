@@ -18,7 +18,7 @@
    <Switch android:id="@+id/lockscreen" android:layout_width="match_parent" android:layout_height="64dp" android:layout_marginTop="16dp" android:text="Resumen en pantalla de bloqueo"/>
    <TextView android:id="@+id/permissions" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="12dp" android:gravity="center" android:text="Permisos de notificaciones"/>
    <TextView android:id="@+id/exact" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:gravity="center" android:text="Permitir alarmas exactas"/>
-   <TextView android:id="@+id/version" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="32dp" android:text="Parallel Brain · 0.2.0" android:textSize="12sp"/>
+   <TextView android:id="@+id/version" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="32dp" android:text="Parallel Brain · 0.3.0" android:textSize="12sp"/>
   </LinearLayout>
  </ScrollView>
 </LinearLayout>

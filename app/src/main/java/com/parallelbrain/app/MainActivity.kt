@@ -3,6 +3,8 @@ package com.parallelbrain.app
 import android.Manifest
 import android.app.*
 import android.content.Intent
+import android.text.TextWatcher
+import android.text.Editable
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.ColorStateList
@@ -31,14 +33,15 @@ class MainActivity: Activity() {
  private var start=0L
  private var fromNow=true
  private var dark=false
- private val bg get()=color(if(dark)"#101522" else "#F5F5FA")
- private val surface get()=color(if(dark)"#1C2436" else "#FFFFFF")
- private val muted get()=color(if(dark)"#A5AFC5" else "#626B80")
- private val ink get()=color(if(dark)"#F1F3FC" else "#182038")
- private val accent get()=color(if(dark)"#B6A7FF" else "#5745CB")
- private val onAccent get()=color(if(dark)"#17142F" else "#FFFFFF")
- private val line get()=color(if(dark)"#2C354B" else "#E1E3ED")
- private val mint get()=color(if(dark)"#6DE3CD" else "#137B68")
+ private val bg get()=color(if(dark)"#080808" else "#F5F5F5")
+ private val surface get()=color(if(dark)"#181818" else "#FFFFFF")
+ private val muted get()=color(if(dark)"#B4B4B4" else "#626262")
+ private val ink get()=color(if(dark)"#F7F7F7" else "#151515")
+ private val accent get()=color(if(dark)"#FF6974" else "#B91C2D")
+ private val onAccent get()=Color.WHITE
+ private val primaryFill get()=color("#B91C2D")
+ private val line get()=color(if(dark)"#323232" else "#DDDDDD")
+ private val mint get()=color(if(dark)"#FF9BA2" else "#A71929")
  private fun color(s:String)=Color.parseColor(s)
  private fun dp(n:Int)=(n*resources.displayMetrics.density+0.5f).toInt()
  private fun text(id:Int)=findViewById<TextView>(id)
@@ -54,7 +57,7 @@ class MainActivity: Activity() {
    "dark"->true; "light"->false
    else->resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
   }
-  setTheme(if(dark)android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
+  setTheme(if(dark)R.style.ParallelDark else R.style.ParallelLight)
   super.onCreate(state)
   store=Store(this)
   archived=state?.getBoolean("archived") ?: false
@@ -114,14 +117,14 @@ class MainActivity: Activity() {
  private fun secondary(id:Int) { text(id).setTextColor(muted) }
  private fun action(id:Int,primary:Boolean=false,callback:()->Unit) {
   val v=text(id);v.setTextColor(if(primary)onAccent else accent)
-  click(v,if(primary)accent else surface,16,if(primary)null else line,callback)
+  click(v,if(primary)primaryFill else surface,16,if(primary)null else line,callback)
  }
  private fun showHome(animate:Boolean=true) {
   screen="home";editing=null;layout(R.layout.activity_main,animate,false)
   title(R.id.heading);secondary(R.id.subheading);secondary(R.id.hint)
   action(R.id.settings) { showSettings() }
   action(R.id.add,true) { showEditor(null) }
-  click(text(R.id.add),accent,40) { showEditor(null) }
+  click(text(R.id.add),primaryFill,40) { showEditor(null) }
   val tabs=findViewById<View>(R.id.tabs);tabs.background=shape(line,18)
   renderList(false)
  }
@@ -150,16 +153,31 @@ class MainActivity: Activity() {
   if(animate) { list.alpha=0f;list.translationY=dp(8).toFloat();list.animate().alpha(1f).translationY(0f).setDuration(180).start() }
  }
  private fun addCard(list:LinearLayout,r:Reminder) {
-  val frame=FrameLayout(this).apply { background=shape(if(dark)color("#17483F") else color("#D7F3E9"),20);clipToOutline=true }
+  val frame=FrameLayout(this).apply { background=shape(if(dark)color("#541923") else color("#F9DDE0"),20);clipToOutline=true }
   val behind=TextView(this).apply { text=if(r.archived)"↻  Recuperar" else "✓  Hecho";setTextColor(mint);gravity=Gravity.CENTER_VERTICAL;setPadding(dp(20),0,0,0);setTypeface(null,Typeface.BOLD) }
   frame.addView(behind,FrameLayout.LayoutParams(-1,-1))
   val card=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;background=shape(surface,20,line);setPadding(dp(18),dp(16),dp(18),dp(16)) }
   val heading=TextView(this).apply { text=r.title;textSize=18f;setTextColor(ink);setTypeface(null,Typeface.BOLD) }
   card.addView(heading)
-  if(r.description.isNotBlank()) card.addView(TextView(this).apply { text=r.description;maxLines=3;textSize=14f;setTextColor(muted);setPadding(0,dp(6),0,0) })
+  if(r.description.isNotBlank()) {
+   val notes=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(0,dp(6),0,0) }
+   RichNotes.render(notes,r.description,muted,accent) { updated ->
+    store.updateDescription(r.id,updated)
+    Alerts.refresh(this)
+    renderList(false)
+   }
+   card.addView(notes)
+  }
   val overdue=r.due?.let { it<System.currentTimeMillis() && r.dueHasTime } ?: false
   card.addView(TextView(this).apply { text=Alerts.date(r.due,r.dueHasTime);textSize=13f;setTextColor(if(!r.archived && overdue)color(if(dark)"#FFAB9C" else "#B84232") else accent);setPadding(0,dp(10),0,0) })
   if(!r.archived && r.start>System.currentTimeMillis())card.addView(TextView(this).apply { text="Avisar desde "+Alerts.date(r.start);textSize=12f;setTextColor(muted);setPadding(0,dp(4),0,0) })
+  if(r.due!=null && r.dueHasTime) {
+   val calendar=TextView(this).apply {
+    text="Importar a Google Calendar";textSize=13f;setTextColor(accent);gravity=Gravity.CENTER_VERTICAL;minHeight=dp(48);setPadding(dp(12),0,dp(12),0)
+   }
+   click(calendar,bg,12,line) { CalendarExport.open(this,r.title,r.description,r.due) }
+   card.addView(calendar,LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(12) })
+  }
   card.isClickable=true;card.isFocusable=true;card.setOnClickListener { showEditor(r) }
   card.setOnLongClickListener {
    AlertDialog.Builder(this).setItems(arrayOf(if(r.archived)"Recuperar" else "Archivar","Editar")) { _,which ->
@@ -192,7 +210,8 @@ class MainActivity: Activity() {
  }
  private fun toggle(r:Reminder) {
   val now=System.currentTimeMillis()
-  store.save(r.copy(archived=!r.archived,next=if(r.archived)maxOf(now,r.start) else r.next))
+  val latest=store.list(r.archived).firstOrNull { it.id==r.id } ?: return
+  store.save(latest.copy(archived=!latest.archived,next=if(latest.archived)maxOf(now,latest.start) else latest.next))
   Alerts.cancel(this,r.id);Alerts.rebuild(this);renderList(false)
   Toast.makeText(this,if(r.archived)"Recordatorio recuperado" else "Recordatorio archivado",Toast.LENGTH_SHORT).show()
  }
@@ -206,6 +225,47 @@ class MainActivity: Activity() {
   val t=findViewById<EditText>(R.id.title_input);val d=findViewById<EditText>(R.id.description_input)
   listOf(t,d).forEach { it.background=shape(surface,16,line);it.setTextColor(ink);it.setHintTextColor(muted);it.setPadding(dp(16),dp(14),dp(16),dp(14)) }
   t.setText(state?.getString("title") ?: r?.title.orEmpty());d.setText(state?.getString("desc") ?: r?.description.orEmpty())
+  val preview=findViewById<LinearLayout>(R.id.notes_preview)
+  fun refreshPreview() {
+   val value=d.text.toString()
+   val visible=RichNotes.hasFormatting(value)
+   preview.visibility=if(visible)View.VISIBLE else View.GONE
+   text(R.id.preview_label).visibility=preview.visibility
+   if(visible) RichNotes.render(preview,value,ink,accent) { updated ->
+    val pos=d.selectionStart.coerceAtLeast(0)
+    d.setText(updated);d.setSelection(pos.coerceAtMost(updated.length))
+   } else preview.removeAllViews()
+  }
+  d.addTextChangedListener(object:TextWatcher {
+   override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int) {}
+   override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int) { refreshPreview() }
+   override fun afterTextChanged(s:Editable?) {}
+  })
+  action(R.id.insert_task) { RichNotes.insertLine(d,"[ ] ") }
+  action(R.id.insert_bullet) { RichNotes.insertLine(d,"- ") }
+  action(R.id.insert_link) {
+   val form=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(8),dp(20),dp(8)) }
+   val label=EditText(this).apply { hint="Texto del enlace (opcional)" }
+   val url=EditText(this).apply { hint="https://…";inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI }
+   form.addView(label);form.addView(url)
+   val dialog=AlertDialog.Builder(this).setTitle("Añadir enlace").setView(form).setPositiveButton("Añadir",null).setNegativeButton("Cancelar",null).create()
+   dialog.show();dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+    val safe=RichNotes.safeUrl(url.text.toString().trim())
+    if(safe==null) url.error="Introduce una dirección http o https"
+    else {
+     val caption=label.text.toString().trim().replace("[","").replace("]","").replace("\n"," ")
+     RichNotes.insert(d,if(caption.isBlank())safe else "[$caption]($safe)")
+     dialog.dismiss()
+    }
+   }
+  }
+  secondary(R.id.preview_label);refreshPreview()
+  action(R.id.calendar_export) {
+   val name=t.text.toString().trim()
+   val whenAt=due
+   if(name.isBlank()){t.error="Escribe un título";t.requestFocus()}
+   else if(whenAt!=null && hasTime) CalendarExport.open(this,name,d.text.toString(),whenAt)
+  }
   secondary(R.id.due_label);secondary(R.id.start_label);secondary(R.id.repeat_hint)
   text(R.id.repeat_hint).text="Avisos cada ${Preferences.minutes(this)} min hasta que lo archives."
   action(R.id.due_date) { pickDate(due ?: System.currentTimeMillis()) { due=it;updateDates() } }
@@ -236,6 +296,7 @@ class MainActivity: Activity() {
   val df=DateFormat.getDateInstance(DateFormat.MEDIUM);val tf=DateFormat.getTimeInstance(DateFormat.SHORT)
   text(R.id.due_date).text=due?.let { df.format(Date(it)) } ?: "Elegir fecha"
   text(R.id.due_time).text=if(hasTime)due?.let { tf.format(Date(it)) } ?: "Elegir hora" else "Elegir hora"
+  text(R.id.calendar_export).visibility=if(due!=null && hasTime)View.VISIBLE else View.GONE
   text(R.id.start_date).text=if(fromNow)"Hoy" else df.format(Date(start))
   text(R.id.start_time).text=if(fromNow)"Ahora" else tf.format(Date(start))
  }
@@ -271,7 +332,7 @@ class MainActivity: Activity() {
    override fun onStopTrackingTouch(s:SeekBar){setMinutes(intervals[s.progress])}
   })
   value.setOnClickListener {
-   val input=EditText(this).apply { inputType=android.text.InputType.TYPE_CLASS_NUMBER;setText(Preferences.minutes(this).toString()) }
+   val input=EditText(this).apply { inputType=android.text.InputType.TYPE_CLASS_NUMBER;setText(Preferences.minutes(this@MainActivity).toString()) }
    val dialog=AlertDialog.Builder(this).setTitle("Intervalo en minutos").setView(input).setPositiveButton("Guardar",null).setNegativeButton("Cancelar",null).create()
    dialog.show();dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
     val n=input.text.toString().toIntOrNull()

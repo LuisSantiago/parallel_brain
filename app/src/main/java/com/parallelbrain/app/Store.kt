@@ -19,7 +19,7 @@ data class Reminder(
 
 object Preferences {
  private fun prefs(c: Context) = c.getSharedPreferences("settings", Context.MODE_PRIVATE)
- fun theme(c: Context) = prefs(c).getString("theme", "system") ?: "system"
+ fun theme(c: Context) = prefs(c).getString("theme", "dark") ?: "dark"
  fun theme(c: Context, value: String) { prefs(c).edit().putString("theme", value).apply() }
  fun minutes(c: Context) = prefs(c).getInt("minutes", 30).coerceIn(1,1440)
  fun minutes(c: Context, value: Int) { prefs(c).edit().putInt("minutes", value).apply() }
@@ -56,6 +56,9 @@ class Store(context: Context): SQLiteOpenHelper(context,"brain.db",null,2) {
   return if(r.id==0) writableDatabase.insertOrThrow("reminders",null,v).toInt() else {
    writableDatabase.update("reminders",v,"id=?",arrayOf(r.id.toString())); r.id
   }
+ }
+ fun updateDescription(id: Int, description: String) {
+  writableDatabase.update("reminders",ContentValues().apply { put("description",description) },"id=?",arrayOf(id.toString()))
  }
  fun advance(id: Int, next: Long, deadlineNotified: Boolean) {
   writableDatabase.update("reminders",ContentValues().apply { put("next_at",next);put("deadline_notified",if(deadlineNotified)1 else 0) },"id=?",arrayOf(id.toString()))

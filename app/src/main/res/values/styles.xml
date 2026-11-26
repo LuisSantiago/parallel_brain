@@ -1,0 +1,4 @@
+<resources>
+ <style name="ParallelDark" parent="android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">#FF6974</item><item name="android:windowBackground">#080808</item></style>
+ <style name="ParallelLight" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:colorAccent">#B91C2D</item><item name="android:windowBackground">#F5F5F5</item></style>
+</resources>
