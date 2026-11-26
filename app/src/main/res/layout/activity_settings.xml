@@ -1,0 +1,24 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+  <TextView android:id="@+id/back" android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:text="‹" android:textSize="36sp" android:contentDescription="Volver"/>
+  <TextView android:id="@+id/heading" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Configuración" android:textSize="24sp" android:textStyle="bold"/>
+ </LinearLayout>
+ <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+   <TextView android:id="@+id/theme_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="Apariencia" android:textSize="18sp" android:textStyle="bold"/>
+   <RadioGroup android:id="@+id/theme_options" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="8dp">
+    <RadioButton android:id="@+id/system_theme" android:layout_width="match_parent" android:layout_height="48dp" android:text="Automático (sistema)"/>
+    <RadioButton android:id="@+id/light_theme" android:layout_width="match_parent" android:layout_height="48dp" android:text="Claro"/>
+    <RadioButton android:id="@+id/dark_theme" android:layout_width="match_parent" android:layout_height="48dp" android:text="Oscuro"/>
+   </RadioGroup>
+   <TextView android:id="@+id/interval_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="Frecuencia de avisos" android:textSize="18sp" android:textStyle="bold"/>
+   <TextView android:id="@+id/interval_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textSize="16sp"/>
+   <SeekBar android:id="@+id/interval" android:layout_width="match_parent" android:layout_height="48dp" android:max="6"/>
+   <TextView android:id="@+id/interval_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Se repiten hasta que archives la nota. Android puede retrasar los avisos para ahorrar batería." android:textSize="13sp"/>
+   <Switch android:id="@+id/lockscreen" android:layout_width="match_parent" android:layout_height="64dp" android:layout_marginTop="16dp" android:text="Resumen en pantalla de bloqueo"/>
+   <TextView android:id="@+id/permissions" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="12dp" android:gravity="center" android:text="Permisos de notificaciones"/>
+   <TextView android:id="@+id/exact" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:gravity="center" android:text="Permitir alarmas exactas"/>
+   <TextView android:id="@+id/version" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="32dp" android:text="Parallel Brain · 0.2.0" android:textSize="12sp"/>
+  </LinearLayout>
+ </ScrollView>
+</LinearLayout>
