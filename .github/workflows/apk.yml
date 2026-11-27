@@ -21,6 +21,10 @@ jobs:
           gradle-version: '8.9'
       - name: Compile and lint
         run: gradle assembleDebug lintDebug testDebugUnitTest --no-daemon
+      - name: Show full lint report on failure
+        if: failure()
+        run: |
+          find app/build -name 'lint-results-debug.txt' -type f -print -exec cat {} \;
       - uses: actions/upload-artifact@v4
         with:
           name: Parallel-Brain-debug
