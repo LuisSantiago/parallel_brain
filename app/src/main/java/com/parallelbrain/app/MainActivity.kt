@@ -161,7 +161,7 @@ class MainActivity: Activity() {
   action(R.id.filters){chooseFilter()}
   action(R.id.calendar_view){showCalendar()}
   action(R.id.trash_view){trashMode=!trashMode;selected.clear();renderList(true)}
-  action(R.id.undo){undoNote?.let {store.save(it);undoNote=null;Alerts.rebuild(this);renderList(false)}}
+  action(R.id.undo){undoNote?.let {previous->store.find(previous.id)?.let{store.save(it.copy(deletedAt=previous.deletedAt,archived=previous.archived,completedAt=previous.completedAt,pinned=previous.pinned,next=previous.next,snoozedUntil=previous.snoozedUntil))};undoNote=null;Alerts.rebuild(this);renderList(false)}}
   action(R.id.bulk){bulkActions()}
   val tabs=findViewById<View>(R.id.tabs);tabs.background=shape(line,18)
   val search=findViewById<EditText>(R.id.search_input)
@@ -212,7 +212,7 @@ class MainActivity: Activity() {
   if(animate) { list.alpha=0f;list.translationY=dp(8).toFloat();list.animate().alpha(1f).translationY(0f).setDuration(180).start() }
  }
  private fun addCard(list:LinearLayout,r:Reminder) {
-  val frame=FrameLayout(this).apply { background=shape(if(dark)color("#541923") else color("#F9DDE0"),20);clipToOutline=true }
+  val frame=SwipeFrame(this).apply { background=shape(if(dark)color("#541923") else color("#F9DDE0"),20);clipToOutline=true }
   val left=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
   val right=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
   fun smallAction(parent:LinearLayout,label:String,callback:()->Unit){
@@ -226,7 +226,7 @@ class MainActivity: Activity() {
   frame.addView(left,FrameLayout.LayoutParams(-2,-1,Gravity.START))
   frame.addView(right,FrameLayout.LayoutParams(-2,-1,Gravity.END))
   left.visibility=View.INVISIBLE;right.visibility=View.INVISIBLE
-  val card=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;background=shape(surface,20,line);setPadding(dp(18),dp(16),dp(18),dp(16)) }
+  val card=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;background=shape(surface,20,line);setPadding(dp(16),dp(12),dp(16),dp(12));minimumHeight=dp(76) }
   val heading=TextView(this).apply { text=(if(r.pinned)"◆  " else "")+r.title;textSize=18f;setTextColor(ink);setTypeface(null,Typeface.BOLD) }
   card.addView(heading)
   if(Attachments.list(r.attachments).isNotEmpty())card.addView(TextView(this).apply{text="Adjuntos: "+Attachments.list(r.attachments).size;setTextColor(muted);textSize=12f})
@@ -234,12 +234,15 @@ class MainActivity: Activity() {
   if(r.completedAt>0 && r.archived)card.addView(TextView(this).apply{text="Hecho: "+Alerts.date(r.completedAt);setTextColor(muted);textSize=12f})
   if(r.description.isNotBlank() && !Preferences.compact(this)) {
    val notes=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(0,dp(6),0,0) }
-   RichNotes.render(notes,r.description,muted,accent) { updated ->
-    store.updateDescription(r.id,updated)
+   val lines=r.description.split('\n');val previewLines=lines.take(8);val tail=lines.drop(8)
+   val preview=previewLines.joinToString("\n")
+   if(preview.length>1400)notes.addView(TextView(this).apply{text=preview.take(500)+"…";setTextColor(muted);textSize=14f}) else RichNotes.render(notes,preview,muted,accent) { updated ->
+    store.updateDescription(r.id,(listOf(updated)+tail).joinToString("\n"))
     Alerts.refresh(this)
     renderList(false)
    }
    card.addView(notes)
+   if(tail.isNotEmpty() || preview.length>1400)card.addView(TextView(this).apply{text="Ver descripción completa";setTextColor(accent);minHeight=dp(40);gravity=Gravity.CENTER_VERTICAL;setOnClickListener{showEditor(r)}})
   }
   val overdue=r.due?.let { it<System.currentTimeMillis() && r.dueHasTime } ?: false
   card.addView(TextView(this).apply { text=Alerts.date(r.due,r.dueHasTime);textSize=13f;setTextColor(if(!r.archived && overdue)color(if(dark)"#FFAB9C" else "#B84232") else accent);setPadding(0,dp(10),0,0) })
@@ -261,7 +264,7 @@ class MainActivity: Activity() {
    else showEditor(r)
   }
   card.setOnLongClickListener {card.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);select(r.id);true}
-  if(selected.contains(r.id))card.background=shape(surface,20,accent)
+  if(selected.contains(r.id) || r.priority>=2)card.background=shape(surface,20,accent)
   val menu=TextView(this).apply{text="⋯  Más acciones";setTextColor(accent);textSize=12f;minHeight=dp(40);gravity=Gravity.CENTER_VERTICAL}
   menu.setOnClickListener{noteMenu(r)}
   card.addView(menu)
@@ -277,35 +280,15 @@ class MainActivity: Activity() {
     }
    }
   }
-  var x=0f;var y=0f;var initial=0f;var swiping=false
-  card.setOnTouchListener { v,e ->
-   when(e.actionMasked) {
-    MotionEvent.ACTION_DOWN->{ x=e.rawX;y=e.rawY;initial=v.translationX;swiping=false;false }
-    MotionEvent.ACTION_MOVE->{
-     val dx=e.rawX-x;val dy=e.rawY-y
-     if(!swiping && abs(dx)>dp(10) && abs(dx)>abs(dy)*1.3f){swiping=true;v.parent.requestDisallowInterceptTouchEvent(true);v.isPressed=false;v.cancelLongPress()}
-     if(swiping){val offset=(initial+dx).coerceIn(-dp(if(!r.archived && r.deletedAt==0L)162 else 81).toFloat(),dp(162).toFloat());v.translationX=offset;left.visibility=if(offset>0)View.VISIBLE else View.INVISIBLE;right.visibility=if(offset<0)View.VISIBLE else View.INVISIBLE;true}else false
-    }
-    MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{
-     if(swiping){
-      val offset=v.translationX
-      val target=if(e.actionMasked==MotionEvent.ACTION_CANCEL || abs(offset)<dp(30))0f else if(offset>0)dp(162).toFloat() else -dp(if(!r.archived && r.deletedAt==0L)162 else 81).toFloat()
-      v.parent.requestDisallowInterceptTouchEvent(false)
-      v.animate().translationX(target).setDuration(150).withEndAction{if(target==0f){left.visibility=View.INVISIBLE;right.visibility=View.INVISIBLE}}.start()
-      v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);swiping=false;true
-     }else false
-    }
-    else->false
-   }
-  }
   frame.addView(card,FrameLayout.LayoutParams(-1,-2))
+  frame.bind(card,left,right,dp(162),dp(if(!r.archived && r.deletedAt==0L)162 else 81))
   list.addView(frame,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(10) })
  }
  private fun toggle(r:Reminder) {
   val now=System.currentTimeMillis()
   val latest=store.list(r.archived).firstOrNull { it.id==r.id } ?: return
   if(latest.archived)store.save(latest.copy(archived=false,next=maxOf(now,latest.start),snoozedUntil=0,completedAt=0)) else store.complete(latest.id)
-  if(latest.repeat==0)undoNote=latest
+  if(latest.repeat==0)offerUndo(latest)
   Alerts.cancel(this,r.id);Alerts.rebuild(this);renderList(false)
   Toast.makeText(this,if(r.archived)"Recordatorio recuperado" else "Recordatorio archivado",Toast.LENGTH_SHORT).show()
  }
@@ -521,6 +504,10 @@ class MainActivity: Activity() {
   action(R.id.exact) { if(Build.VERSION.SDK_INT>=31)startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:$packageName"))) }
  }
 
+ private fun offerUndo(r:Reminder){
+  undoNote=r
+  window.decorView.postDelayed({if(undoNote===r){undoNote=null;if(screen=="home" && !isDestroyed)text(R.id.undo).visibility=View.GONE}},10000)
+ }
  private fun priorityName(p:Int)=arrayOf("Baja","Normal","Alta","Urgente")[p.coerceIn(0,3)]
  private fun select(id:Int){if(!selected.add(id))selected.remove(id);renderList(false)}
  private fun bulkActions(){
@@ -531,7 +518,7 @@ class MainActivity: Activity() {
  }
  private fun removeNote(r:Reminder){
   if(r.deletedAt>0){AlertDialog.Builder(this).setMessage("¿Borrar definitivamente?").setPositiveButton("Borrar"){_,_->store.purge(r.id);Alerts.rebuild(this);if(screen=="home")renderList(false)}.setNegativeButton("Cancelar",null).show();return}
-  undoNote=store.find(r.id);store.delete(r.id);Alerts.cancel(this,r.id);Alerts.rebuild(this);if(screen=="home")renderList(false)
+  store.find(r.id)?.let{offerUndo(it)};store.delete(r.id);Alerts.cancel(this,r.id);Alerts.rebuild(this);if(screen=="home")renderList(false)
   Toast.makeText(this,"Movido a papelera",Toast.LENGTH_SHORT).show()
  }
  private fun noteMenu(r:Reminder){
@@ -553,14 +540,43 @@ class MainActivity: Activity() {
   }.show()
  }
  private fun showCalendar(){
-  val now=Calendar.getInstance()
-  DatePickerDialog(this,{_,y,m,d->
-   val rows=store.list(false).filter{r->r.due?.let{Calendar.getInstance().apply{timeInMillis=it}}?.let{it.get(Calendar.YEAR)==y && it.get(Calendar.MONTH)==m && it.get(Calendar.DAY_OF_MONTH)==d} ?: false}
-   if(rows.isEmpty())AlertDialog.Builder(this).setMessage("No hay recordatorios para este día").setPositiveButton("Aceptar",null).show()
-   else AlertDialog.Builder(this).setTitle(d.toString()+"/"+(m+1)+"/"+y).setItems(rows.map{it.title+" · "+Alerts.date(it.due,it.dueHasTime)}.toTypedArray()){_,i->showEditor(rows[i])}.show()
-  },now.get(Calendar.YEAR),now.get(Calendar.MONTH),now.get(Calendar.DAY_OF_MONTH)).show()
+  val month=Calendar.getInstance().apply{set(Calendar.DAY_OF_MONTH,1)}
+  val dialog=Dialog(this)
+  val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(16),dp(16),dp(16));background=shape(bg,20)}
+  val header=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
+  val label=TextView(this).apply{setTextColor(ink);textSize=20f;gravity=Gravity.CENTER}
+  fun nav(caption:String):TextView=TextView(this).apply{text=caption;setTextColor(accent);gravity=Gravity.CENTER;textSize=24f}
+  val prev=nav("‹");val next=nav("›")
+  header.addView(prev,LinearLayout.LayoutParams(dp(48),dp(48)));header.addView(label,LinearLayout.LayoutParams(0,dp(48),1f));header.addView(next,LinearLayout.LayoutParams(dp(48),dp(48)))
+  panel.addView(header)
+  val grid=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};panel.addView(grid)
+  fun draw(){
+   grid.removeAllViews()
+   label.text=java.text.SimpleDateFormat("MMMM yyyy",java.util.Locale.getDefault()).format(month.time)
+   val byDay=store.list(false).filter{it.due!=null}.groupBy{r->Calendar.getInstance().apply{timeInMillis=r.due!!}.let{c->if(c.get(Calendar.YEAR)==month.get(Calendar.YEAR)&&c.get(Calendar.MONTH)==month.get(Calendar.MONTH))c.get(Calendar.DAY_OF_MONTH) else -1}}
+   fun row():LinearLayout=LinearLayout(this).also{grid.addView(it)}
+   fun cell(row:LinearLayout,value:String,highlight:Boolean):TextView=TextView(this).apply{text=value;setTextColor(if(highlight)accent else ink);gravity=Gravity.CENTER;textSize=13f;row.addView(this,LinearLayout.LayoutParams(0,dp(44),1f))}
+   val weekdays=row();listOf("L","M","X","J","V","S","D").forEach{cell(weekdays,it,false)}
+   val offset=(month.get(Calendar.DAY_OF_WEEK)+5)%7;val last=month.getActualMaximum(Calendar.DAY_OF_MONTH)
+   for(w in 0..5){
+    val week=row()
+    for(d in 0..6){
+     val day=w*7+d-offset+1
+     if(day !in 1..last){cell(week,"",false);continue}
+     val items=byDay[day].orEmpty()
+     val v=cell(week,day.toString()+(if(items.isEmpty())"" else "\n•"),items.isNotEmpty())
+     v.contentDescription=day.toString()+", "+items.size+" recordatorios"
+     v.setOnClickListener{
+      if(items.isEmpty())Toast.makeText(this,"No hay recordatorios para este día",Toast.LENGTH_SHORT).show()
+      else AlertDialog.Builder(this).setTitle(day.toString()+" · "+label.text).setItems(items.map{it.title+" · "+Alerts.date(it.due,it.dueHasTime)}.toTypedArray()){_,i->dialog.dismiss();showEditor(items[i])}.show()
+     }
+    }
+   }
+  }
+  prev.setOnClickListener{month.add(Calendar.MONTH,-1);draw()};next.setOnClickListener{month.add(Calendar.MONTH,1);draw()}
+  panel.addView(Button(this).apply{text="Cerrar";setOnClickListener{dialog.dismiss()}})
+  draw();dialog.setContentView(panel);dialog.window?.setBackgroundDrawableResource(android.R.color.transparent);dialog.show();dialog.window?.setLayout(-1,-2)
  }
-
  private fun quickCreate(){
   val dialog=Dialog(this);val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(20),dp(20),dp(20));background=shape(bg,24)}
   val input=EditText(this).apply{hint="¿Qué necesitas recordar?";setTextColor(ink);setHintTextColor(muted)}
@@ -570,10 +586,13 @@ class MainActivity: Activity() {
   listOf("Auto","Hoy","Mañana","Sin fecha").forEachIndexed{i,label->options.addView(RadioButton(this).apply{id=100+i;text=label;setTextColor(ink);textSize=12f})};options.check(100)
   options.setOnCheckedChangeListener{_,id->preset=id-100}
   val hint=TextView(this).apply{text="Auto: «Comprar leche mañana a las 10»";setTextColor(muted);textSize=12f}
+  fun previewDate(){val parsed=if(preset==0)QuickDates.parse(input.text.toString()) else null;hint.text=parsed?.let{"Fecha detectada: "+Alerts.date(it.due,it.hasTime)} ?: when(preset){1->"Hoy a las 23:59";2->"Mañana a las 09:00";3->"Sin fecha límite";else->"Auto: «Comprar leche mañana a las 10»"}}
+  input.addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){previewDate()};override fun afterTextChanged(s:Editable?){} })
+  options.setOnCheckedChangeListener{_,id->preset=id-100;previewDate()}
   fun make():Reminder?{
    val value=input.text.toString().trim();if(value.isBlank()){input.error="Escribe un título";return null}
    val now=System.currentTimeMillis();val parsed=if(preset==0)QuickDates.parse(value,now) else null
-   val at=when(preset){1->now+3_600_000;2->Schedule.tomorrow();else->parsed?.due}
+   val at=when(preset){1->Calendar.getInstance().apply{timeInMillis=now;set(Calendar.HOUR_OF_DAY,23);set(Calendar.MINUTE,59);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)}.timeInMillis;2->Schedule.tomorrow();else->parsed?.due}
    return Reminder(title=parsed?.title?.takeIf{it.isNotBlank()} ?: value,description=description.text.toString(),due=at,dueHasTime=if(preset==1 || preset==2)true else parsed?.hasTime ?: false,start=now,next=now,repeat=parsed?.repeat ?: 0)
   }
   fun button(label:String,fn:()->Unit){panel.addView(Button(this).apply{text=label;setOnClickListener{fn()}})}

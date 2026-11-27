@@ -40,7 +40,8 @@ object Alerts {
   val a=c.getSystemService(AlarmManager::class.java)
   val pending=alarm(c)
   a.cancel(pending)
-  val at=rows.minOfOrNull { Schedule.allowed(c,maxOf(it.start,it.snoozedUntil,minOf(it.next,deadline(it) ?: Long.MAX_VALUE))) }
+  val now=System.currentTimeMillis()
+  val at=rows.minOfOrNull { Schedule.allowed(c,maxOf(now,it.start,it.snoozedUntil,minOf(it.next,deadline(it) ?: Long.MAX_VALUE))) }
   if(at!=null) {
    val whenAt=maxOf(at,System.currentTimeMillis()+500L)
    try {

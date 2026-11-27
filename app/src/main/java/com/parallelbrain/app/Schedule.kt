@@ -38,7 +38,7 @@ object Schedule {
   val nextAnchor=c.timeInMillis
   val shift=if(r.due!=null)(anchor-r.start).coerceAtLeast(0) else 0
   val start=maxOf(now,nextAnchor-shift)
-  return r.copy(due=if(r.due==null)null else nextAnchor,start=start,next=start,deadlineNotified=false,snoozedUntil=0)
+  return r.copy(description=r.description.replace(Regex("""(?m)^(\s*(?:[-*]\s+)?\[)[xX](\])""")) { it.groupValues[1]+" "+it.groupValues[2] },due=if(r.due==null)null else nextAnchor,start=start,next=start,deadlineNotified=false,snoozedUntil=0)
  }
  fun tomorrow():Long=Calendar.getInstance().apply {add(Calendar.DAY_OF_YEAR,1);set(Calendar.HOUR_OF_DAY,9);set(Calendar.MINUTE,0);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)}.timeInMillis
 }

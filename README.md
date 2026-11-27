@@ -8,6 +8,7 @@ Recordatorios personales para Android, sin Internet, publicidad ni registro. Kot
 - Creación rápida con parser local de fechas en español (hoy, mañana, día de semana, dentro de N minutos/horas, cada día 1–28 del mes), plantillas y accesos rápidos de Android.
 - Fotos y audio mediante selector de archivos o grabadora instalada; máximo 10 MB por adjunto. Exportación Markdown textual.
 - Copia cifrada manual AES-256-GCM, PBKDF2-HMAC-SHA256 600000 iteraciones, salt e IV aleatorios. El selector de documentos permite elegir Google Drive si está disponible. Sin sincronización automática ni OAuth. Contraseña no guardada; sin recuperación de contraseña. Copia de notas y adjuntos hasta 20 MB de medios y 30 MB de JSON; las copias JSON/Markdown normales no están cifradas. No cifra la base SQLite local.
+- Calendario mensual con días que tienen notas, gestos que interceptan movimientos horizontales sobre controles, vista previa de fechas detectadas, descripciones largas plegadas, deshacer disponible 10 segundos. Pruebas JVM del cifrado (contraseña incorrecta y manipulación) y parser.
 - Sin biometría ni estadísticas/gráficas. Migración SQLite 3 a 4.
 
 ## 0.4.0
