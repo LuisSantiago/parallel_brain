@@ -2,6 +2,11 @@
 
 Recordatorios personales para Android, sin Internet, publicidad ni registro. Kotlin, vistas XML y SQLite nativos; sin dependencias externas de interfaz.
 
+## 0.6.0
+- Editor único para crear y editar, inspirado en un compositor: título y descripción en una superficie, iconos de adjuntos, listas, vista previa y dictado, fecha y hora accesibles, guardar en cabecera, opciones avanzadas plegadas con resumen.
+- Se elimina la interfaz y la creación de plantillas de descripción; no se modifican notas existentes.
+- Sugerencia explícita de fecha detectada en el título, sin cambiarlo hasta confirmarla. Confirmación al salir con cambios sin guardar. Se conservan las funciones existentes y la base de datos.
+
 ## 0.5.0
 - Deslizamiento parcial con acciones, papelera, recuperación, borrado definitivo, selección múltiple, reordenación, deshacer (no recurrentes), prioridades, etiquetas, filtros, modo compacto, historial y calendario por día, duplicar.
 - Modo urgente con canal propio y frecuencia por defecto de 5 minutos. Modo privado de notificaciones y widget, sin bloquear la app.

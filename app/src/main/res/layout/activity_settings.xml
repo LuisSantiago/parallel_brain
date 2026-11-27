@@ -31,7 +31,7 @@
 <TextView android:id="@+id/drive_import" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="6dp" android:gravity="center" android:text="Restaurar copia cifrada de Drive" android:textSize="14sp"/>
 <TextView android:id="@+id/markdown_export" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="6dp" android:gravity="center" android:text="Exportar Markdown (sin cifrar)" android:textSize="14sp"/>
 
- <TextView android:id="@+id/version" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="32dp" android:text="Parallel Brain · 0.5.0" android:textSize="12sp"/>
+ <TextView android:id="@+id/version" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="32dp" android:text="Parallel Brain · 0.6.0" android:textSize="12sp"/>
   </LinearLayout>
  </ScrollView>
 </LinearLayout>
