@@ -27,6 +27,10 @@
  <Switch android:id="@+id/compact_mode" android:layout_width="match_parent" android:layout_height="56dp" android:text="Modo compacto"/>
  <TextView android:id="@+id/sounds" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="6dp" android:gravity="center" android:text="Sonidos de notificaciones" android:textSize="14sp"/>
 
+ <TextView android:id="@+id/drive_export" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="6dp" android:gravity="center" android:text="Guardar copia cifrada en Drive" android:textSize="14sp"/>
+<TextView android:id="@+id/drive_import" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="6dp" android:gravity="center" android:text="Restaurar copia cifrada de Drive" android:textSize="14sp"/>
+<TextView android:id="@+id/markdown_export" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="6dp" android:gravity="center" android:text="Exportar Markdown" android:textSize="14sp"/>
+
  <TextView android:id="@+id/version" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="32dp" android:text="Parallel Brain · 0.5.0" android:textSize="12sp"/>
   </LinearLayout>
  </ScrollView>

@@ -5,6 +5,9 @@ Recordatorios personales para Android, sin Internet, publicidad ni registro. Kot
 ## 0.5.0
 - Deslizamiento parcial con acciones, papelera, recuperación, borrado definitivo, selección múltiple, reordenación, deshacer (no recurrentes), prioridades, etiquetas, filtros, modo compacto, historial y calendario por día, duplicar.
 - Modo urgente con canal propio y frecuencia por defecto de 5 minutos. Modo privado de notificaciones y widget, sin bloquear la app.
+- Creación rápida con parser local de fechas en español (hoy, mañana, día de semana, dentro de N minutos/horas, cada día 1–28 del mes), plantillas y accesos rápidos de Android.
+- Fotos y audio mediante selector de archivos o grabadora instalada; máximo 10 MB por adjunto. Exportación Markdown textual.
+- Copia cifrada manual AES-256-GCM, PBKDF2-HMAC-SHA256 600000 iteraciones, salt e IV aleatorios. El selector de documentos permite elegir Google Drive si está disponible. Sin sincronización automática ni OAuth. Contraseña no guardada; sin recuperación de contraseña. Copia de notas y adjuntos hasta 20 MB de medios y 30 MB de JSON; las copias JSON/Markdown normales no están cifradas. No cifra la base SQLite local.
 - Sin biometría ni estadísticas/gráficas. Migración SQLite 3 a 4.
 
 ## 0.4.0

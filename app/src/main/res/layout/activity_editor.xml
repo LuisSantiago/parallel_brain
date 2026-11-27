@@ -34,6 +34,9 @@
    <TextView android:id="@+id/pin_note" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:gravity="center" android:text="Fijar recordatorio" android:textSize="14sp"/>
 <TextView android:id="@+id/priority" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="6dp" android:gravity="center" android:text="Prioridad: Normal" android:textSize="14sp"/>
 <TextView android:id="@+id/tags" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="6dp" android:gravity="center" android:text="Etiquetas" android:textSize="14sp"/>
+<TextView android:id="@+id/template" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="6dp" android:gravity="center" android:text="Plantillas" android:textSize="14sp"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><TextView android:id="@+id/attach_photo" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:layout_margin="2dp" android:gravity="center" android:text="Añadir foto" android:textSize="12sp"/><TextView android:id="@+id/attach_audio" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:layout_margin="2dp" android:gravity="center" android:text="Añadir audio" android:textSize="12sp"/></LinearLayout>
+ <LinearLayout android:id="@+id/attachments_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
    <TextView android:id="@+id/delete" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="16dp" android:gravity="center" android:text="Eliminar recordatorio" android:textSize="14sp"/>
   </LinearLayout>
  </ScrollView>

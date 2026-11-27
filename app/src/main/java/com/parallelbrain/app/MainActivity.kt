@@ -46,6 +46,8 @@ class MainActivity: Activity() {
  private var tagFilter=""
  private val selected=mutableSetOf<Int>()
  private var undoNote:Reminder?=null
+ private var player:android.media.MediaPlayer?=null
+ private var draftPassword:CharArray?=null
  private val bg get()=color(if(dark)"#000000" else "#F5F5F5")
  private val surface get()=color(if(dark)"#141414" else "#FFFFFF")
  private val muted get()=color(if(dark)"#B4B4B4" else "#626262")
@@ -106,7 +108,7 @@ class MainActivity: Activity() {
  override fun onRequestPermissionsResult(code:Int,permissions:Array<String>,results:IntArray) {
   super.onRequestPermissionsResult(code,permissions,results);Alerts.rebuild(this)
  }
- override fun onDestroy() { store.close();super.onDestroy() }
+ override fun onDestroy() { player?.release();draftPassword?.fill('\u0000');store.close();super.onDestroy() }
  override fun onSaveInstanceState(out:Bundle) {
   super.onSaveInstanceState(out)
   out.putString("screen",screen);out.putBoolean("archived",archived);out.putString("query",query);out.putBoolean("trashMode",trashMode);out.putString("filter",filter);out.putString("tagFilter",tagFilter)
@@ -154,8 +156,8 @@ class MainActivity: Activity() {
   screen="home";editing=null;layout(R.layout.activity_main,animate,false)
   title(R.id.heading);secondary(R.id.subheading);secondary(R.id.hint)
   action(R.id.settings) { showSettings() }
-  action(R.id.add,true) { showEditor(null) }
-  click(text(R.id.add),primaryFill,40) { showEditor(null) }
+  action(R.id.add,true) { quickCreate() }
+  click(text(R.id.add),primaryFill,40) { quickCreate() }
   action(R.id.filters){chooseFilter()}
   action(R.id.calendar_view){showCalendar()}
   action(R.id.trash_view){trashMode=!trashMode;selected.clear();renderList(true)}
@@ -227,6 +229,7 @@ class MainActivity: Activity() {
   val card=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;background=shape(surface,20,line);setPadding(dp(18),dp(16),dp(18),dp(16)) }
   val heading=TextView(this).apply { text=(if(r.pinned)"◆  " else "")+r.title;textSize=18f;setTextColor(ink);setTypeface(null,Typeface.BOLD) }
   card.addView(heading)
+  if(Attachments.list(r.attachments).isNotEmpty())card.addView(TextView(this).apply{text="Adjuntos: "+Attachments.list(r.attachments).size;setTextColor(muted);textSize=12f})
   if(r.priority!=1 || r.tags.isNotBlank())card.addView(TextView(this).apply{text=listOf(if(r.priority!=1)priorityName(r.priority) else "",r.tags).filter{it.isNotBlank()}.joinToString(" · ");setTextColor(accent);textSize=12f})
   if(r.completedAt>0 && r.archived)card.addView(TextView(this).apply{text="Hecho: "+Alerts.date(r.completedAt);setTextColor(muted);textSize=12f})
   if(r.description.isNotBlank() && !Preferences.compact(this)) {
@@ -323,6 +326,10 @@ class MainActivity: Activity() {
   text(R.id.priority).text="Prioridad: "+priorityName(editPriority)
   action(R.id.tags){val input=EditText(this).apply{setText(editTags);hint="Trabajo, personal…"};AlertDialog.Builder(this).setTitle("Etiquetas separadas por comas").setView(input).setPositiveButton("Guardar"){_,_->editTags=input.text.toString().take(1000);text(R.id.tags).text=editTags.ifBlank{"Etiquetas"}}.setNegativeButton("Cancelar",null).show()}
   text(R.id.tags).text=editTags.ifBlank{"Etiquetas"}
+  action(R.id.template){templateMenu(t,d)}
+  action(R.id.attach_photo){pickAttachment("image/*",107)}
+  action(R.id.attach_audio){AlertDialog.Builder(this).setItems(arrayOf("Seleccionar audio","Grabar nota de voz")){_,which->if(which==0)pickAttachment("audio/*",108)else try{startActivityForResult(Intent(android.provider.MediaStore.Audio.Media.RECORD_SOUND_ACTION),108)}catch(e:android.content.ActivityNotFoundException){Toast.makeText(this,"No hay grabadora instalada",Toast.LENGTH_SHORT).show()}}.show()}
+  renderAttachments()
   val preview=findViewById<LinearLayout>(R.id.notes_preview)
   fun refreshPreview() {
    val value=d.text.toString()
@@ -438,7 +445,7 @@ class MainActivity: Activity() {
  @Suppress("DEPRECATION")
  override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
   super.onActivityResult(requestCode,resultCode,data)
-  if(resultCode!=RESULT_OK)return
+  if(resultCode!=RESULT_OK){if(requestCode==104 || requestCode==105){draftPassword?.fill('\u0000');draftPassword=null};return}
   if(requestCode==101 && screen=="editor"){
    val spoken=data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: return
    val title=findViewById<EditText>(R.id.title_input)
@@ -446,6 +453,9 @@ class MainActivity: Activity() {
    return
   }
   val uri=data?.data ?: return
+  if(requestCode==107 || requestCode==108){if(screen=="editor")try{val item=Attachments.copy(this,uri);val list=Attachments.list(editAttachments);editAttachments=Attachments.json((list+item).distinctBy{it.key});renderAttachments()}catch(e:Exception){Toast.makeText(this,"Adjunto no válido o mayor de 10 MB",Toast.LENGTH_LONG).show()};return}
+  if(requestCode==104 || requestCode==105){val pw=draftPassword;draftPassword=null;if(pw!=null)encryptedOperation(uri,pw,requestCode==104) else Toast.makeText(this,"Vuelve a iniciar la operación",Toast.LENGTH_SHORT).show();return}
+  if(requestCode==106){try{(contentResolver.openOutputStream(uri,"wt") ?: error("No output")).bufferedWriter().use{out->store.all().filter{it.deletedAt==0L}.forEach{out.write("## "+it.title+"\n\n"+it.description+"\n\n"+Alerts.date(it.due,it.dueHasTime)+"\n\n")}};Toast.makeText(this,"Markdown exportado",Toast.LENGTH_SHORT).show()}catch(e:Exception){Toast.makeText(this,"No se pudo exportar",Toast.LENGTH_SHORT).show()};return}
   try {
    when(requestCode){
     102->{Backup.write(this,uri,store);Toast.makeText(this,"Copia guardada",Toast.LENGTH_SHORT).show()}
@@ -499,6 +509,9 @@ class MainActivity: Activity() {
   val privateMode=findViewById<Switch>(R.id.private_mode);privateMode.setTextColor(ink);privateMode.isChecked=Preferences.privateMode(this)
   privateMode.setOnCheckedChangeListener{_,v->Preferences.privateMode(this,v);getSystemService(NotificationManager::class.java).cancelAll();Alerts.rebuild(this)}
   val compact=findViewById<Switch>(R.id.compact_mode);compact.setTextColor(ink);compact.isChecked=Preferences.compact(this);compact.setOnCheckedChangeListener{_,v->Preferences.compact(this,v)}
+  action(R.id.drive_export){passwordDialog(true)}
+  action(R.id.drive_import){passwordDialog(false)}
+  action(R.id.markdown_export){startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/markdown").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"parallel-brain.md"),106)}
   action(R.id.sounds){startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))}
   action(R.id.permissions) {
    if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),1)
@@ -546,5 +559,74 @@ class MainActivity: Activity() {
    if(rows.isEmpty())AlertDialog.Builder(this).setMessage("No hay recordatorios para este día").setPositiveButton("Aceptar",null).show()
    else AlertDialog.Builder(this).setTitle(d.toString()+"/"+(m+1)+"/"+y).setItems(rows.map{it.title+" · "+Alerts.date(it.due,it.dueHasTime)}.toTypedArray()){_,i->showEditor(rows[i])}.show()
   },now.get(Calendar.YEAR),now.get(Calendar.MONTH),now.get(Calendar.DAY_OF_MONTH)).show()
+ }
+
+ private fun quickCreate(){
+  val dialog=Dialog(this);val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(20),dp(20),dp(20));background=shape(bg,24)}
+  val input=EditText(this).apply{hint="¿Qué necesitas recordar?";setTextColor(ink);setHintTextColor(muted)}
+  val description=EditText(this).apply{hint="Descripción opcional";setTextColor(ink);setHintTextColor(muted)}
+  var preset=0
+  val options=RadioGroup(this).apply{orientation=RadioGroup.HORIZONTAL}
+  listOf("Auto","Hoy","Mañana","Sin fecha").forEachIndexed{i,label->options.addView(RadioButton(this).apply{id=100+i;text=label;setTextColor(ink);textSize=12f})};options.check(100)
+  options.setOnCheckedChangeListener{_,id->preset=id-100}
+  val hint=TextView(this).apply{text="Auto: «Comprar leche mañana a las 10»";setTextColor(muted);textSize=12f}
+  fun make():Reminder?{
+   val value=input.text.toString().trim();if(value.isBlank()){input.error="Escribe un título";return null}
+   val now=System.currentTimeMillis();val parsed=if(preset==0)QuickDates.parse(value,now) else null
+   val at=when(preset){1->now+3_600_000;2->Schedule.tomorrow();else->parsed?.due}
+   return Reminder(title=parsed?.title?.takeIf{it.isNotBlank()} ?: value,description=description.text.toString(),due=at,dueHasTime=if(preset==1 || preset==2)true else parsed?.hasTime ?: false,start=now,next=now,repeat=parsed?.repeat ?: 0)
+  }
+  fun button(label:String,fn:()->Unit){panel.addView(Button(this).apply{text=label;setOnClickListener{fn()}})}
+  panel.addView(input);panel.addView(description);panel.addView(options);panel.addView(hint)
+  button("Guardar"){make()?.let{store.save(it);Alerts.rebuild(this);dialog.dismiss();archived=false;trashMode=false;filter="Todo";tagFilter="";query="";showHome(false)}}
+  button("Más opciones"){val value=make() ?: return@button;dialog.dismiss();showEditor(null);text(R.id.title_input).text=value.title;text(R.id.description_input).text=value.description;due=value.due;hasTime=value.dueHasTime;editRepeat=value.repeat;text(R.id.recurrence).text="Repetir: "+repeatName(editRepeat);updateDates()}
+  dialog.setContentView(panel);dialog.window?.setBackgroundDrawableResource(android.R.color.transparent);dialog.window?.setGravity(Gravity.BOTTOM);dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);dialog.show();dialog.window?.setLayout(-1,-2);input.requestFocus()
+ }
+ private fun templateMenu(t:EditText,d:EditText){
+  val arr=try{org.json.JSONArray(Preferences.templates(this))}catch(e:Exception){org.json.JSONArray()}
+  val options=mutableListOf("Guardar como plantilla","Lista de compras","Preparar reunión")
+  for(i in 0 until arr.length())options.add(arr.getJSONObject(i).optString("name"))
+  AlertDialog.Builder(this).setItems(options.toTypedArray()){_,which->
+   when(which){
+    0->{val name=EditText(this).apply{hint="Nombre de plantilla";setText(t.text.toString())};AlertDialog.Builder(this).setTitle("Guardar plantilla").setView(name).setPositiveButton("Guardar"){_,_->if(name.text.isNotBlank()){arr.put(org.json.JSONObject().put("name",name.text.toString()).put("title",t.text.toString()).put("description",d.text.toString()));Preferences.templates(this,arr.toString())}}.setNegativeButton("Cancelar",null).show()}
+    1->{t.setText("Lista de compras");d.setText("[ ] Leche\n[ ] Pan\n[ ] Fruta")}
+    2->{t.setText("Preparar reunión");d.setText("[ ] Revisar documentación\n[ ] Preparar temas\n[ ] Confirmar asistentes")}
+    else->{val o=arr.getJSONObject(which-3);t.setText(o.optString("title"));d.setText(o.optString("description"))}
+   }
+  }.setNeutralButton("Gestionar"){_,_->if(arr.length()>0)AlertDialog.Builder(this).setTitle("Eliminar plantilla").setItems((0 until arr.length()).map{arr.getJSONObject(it).optString("name")}.toTypedArray()){_,i->arr.remove(i);Preferences.templates(this,arr.toString())}.show()}.show()
+ }
+ private fun pickAttachment(type:String,code:Int){try{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType(type).addCategory(Intent.CATEGORY_OPENABLE),code)}catch(e:android.content.ActivityNotFoundException){Toast.makeText(this,"No hay selector de archivos",Toast.LENGTH_SHORT).show()}}
+ private fun renderAttachments(){
+  val box=findViewById<LinearLayout>(R.id.attachments_list);box.removeAllViews()
+  Attachments.list(editAttachments).forEach{item->
+   val label=TextView(this).apply{text=item.name+" · Ver / quitar";setTextColor(accent);textSize=14f;minHeight=dp(48);gravity=Gravity.CENTER_VERTICAL}
+   label.setOnClickListener{AlertDialog.Builder(this).setItems(arrayOf(if(item.mime.startsWith("audio/"))"Reproducir / detener" else "Ver foto","Quitar")){_,i->
+    if(i==1){editAttachments=Attachments.json(Attachments.list(editAttachments).filter{it.key!=item.key});renderAttachments()}
+    else try{val file=Attachments.file(this,item.key)
+     if(item.mime.startsWith("audio/")){if(player?.isPlaying==true){player?.release();player=null}else{player?.release();player=android.media.MediaPlayer().apply{setDataSource(file.absolutePath);prepare();start()}}}
+     else {val options=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true};android.graphics.BitmapFactory.decodeFile(file.absolutePath,options);var sample=1;while(options.outWidth/sample>1600 || options.outHeight/sample>1600)sample*=2;options.inJustDecodeBounds=false;options.inSampleSize=sample;val image=ImageView(this).apply{adjustViewBounds=true;setImageBitmap(android.graphics.BitmapFactory.decodeFile(file.absolutePath,options))};AlertDialog.Builder(this).setView(image).setPositiveButton("Cerrar",null).show()}
+    }catch(e:Exception){Toast.makeText(this,"No se pudo abrir el adjunto",Toast.LENGTH_SHORT).show()}
+   }.show()};box.addView(label)
+  }
+ }
+ private fun passwordDialog(export:Boolean){
+  val input=EditText(this).apply{hint="Contraseña de recuperación";inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD}
+  val dialog=AlertDialog.Builder(this).setTitle(if(export)"Guardar copia cifrada" else "Abrir copia cifrada").setMessage(if(export)"Usa una contraseña larga (mínimo 12 caracteres). Elige Google Drive en el selector. No se puede recuperar una contraseña olvidada." else "Introduce la contraseña de la copia.").setView(input).setPositiveButton("Continuar",null).setNegativeButton("Cancelar",null).create()
+  dialog.show();dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
+   if(input.text.isEmpty() || (export && input.text.length<12)){input.error="Mínimo 12 caracteres para crear una copia";return@setOnClickListener}
+   draftPassword?.fill('\u0000');draftPassword=input.text.toString().toCharArray();input.text.clear();dialog.dismiss()
+   val intent=Intent(if(export)Intent.ACTION_CREATE_DOCUMENT else Intent.ACTION_OPEN_DOCUMENT).setType(if(export)"application/octet-stream" else "*/*").addCategory(Intent.CATEGORY_OPENABLE)
+   if(export)intent.putExtra(Intent.EXTRA_TITLE,"parallel-brain.pbenc")
+   startActivityForResult(intent,if(export)104 else 105)
+  }
+ }
+ private fun encryptedOperation(uri:Uri,pw:CharArray,export:Boolean){
+  Toast.makeText(this,if(export)"Cifrando copia…" else "Descifrando copia…",Toast.LENGTH_SHORT).show()
+  Thread{
+   try{
+    if(export){Store(applicationContext).use{Backup.write(applicationContext,uri,it,pw)};runOnUiThread{if(!isFinishing && !isDestroyed)Toast.makeText(this,"Copia cifrada guardada",Toast.LENGTH_LONG).show()}}
+    else{val rows=Backup.read(applicationContext,uri,pw);runOnUiThread{if(!isFinishing && !isDestroyed)AlertDialog.Builder(this).setMessage("Importar "+rows.size+" recordatorios sin borrar los actuales.").setPositiveButton("Importar"){_,_->val count=store.importRows(rows);Alerts.rebuild(this);Toast.makeText(this,""+count+" importados",Toast.LENGTH_LONG).show()}.setNegativeButton("Cancelar",null).show()}}
+   }catch(e:Exception){runOnUiThread{if(!isFinishing && !isDestroyed)Toast.makeText(this,"No se pudo procesar la copia: comprueba la contraseña y el archivo",Toast.LENGTH_LONG).show()}}finally{pw.fill('\u0000')}
+  }.start()
  }
 }
