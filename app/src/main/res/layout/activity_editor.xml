@@ -28,6 +28,10 @@
    </LinearLayout>
    <TextView android:id="@+id/now" android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical" android:text="Desde ahora" android:textSize="13sp"/>
    <TextView android:id="@+id/repeat_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textSize="13sp"/>
+   <TextView android:id="@+id/voice" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:gravity="center" android:text="Dictar por voz" android:textSize="14sp"/>
+   <TextView android:id="@+id/personal_interval" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:gravity="center" android:text="Frecuencia: general" android:textSize="14sp"/>
+   <TextView android:id="@+id/recurrence" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:gravity="center" android:text="Repetir: Nunca" android:textSize="14sp"/>
+   <TextView android:id="@+id/pin_note" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:gravity="center" android:text="Fijar recordatorio" android:textSize="14sp"/>
    <TextView android:id="@+id/delete" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="16dp" android:gravity="center" android:text="Eliminar recordatorio" android:textSize="14sp"/>
   </LinearLayout>
  </ScrollView>

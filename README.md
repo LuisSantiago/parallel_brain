@@ -2,6 +2,17 @@
 
 Recordatorios personales para Android, sin Internet, publicidad ni registro. Kotlin, vistas XML y SQLite nativos; sin dependencias externas de interfaz.
 
+## 0.4.0
+- Buscador global, fijados, agrupación por fecha, progreso de tareas, negro AMOLED, gesto y animaciones anteriores.
+- Notificaciones por nota con Hecho, Posponer (10 min, 1 h, mañana 09:00) y Abrir. Android puede exigir desbloquear para abrir el selector. Completar una nota recurrente archiva la ocurrencia y programa la siguiente.
+- Frecuencia individual opcional, repetición diaria/semanal/mensual/días seleccionados y horario silencioso configurable; los avisos pendientes se aplazan al final del descanso.
+- Compartir texto y enlaces desde otras apps, dictado mediante el servicio de voz instalado (puede usar Internet), widget nativo de hasta tres notas con acciones de completar y crear.
+- Exportar/importar JSON mediante selector de archivos de Android; añade notas y omite registros idénticos, no reemplaza ni borra notas existentes. No incluye ajustes globales. La copia contiene texto sin cifrar.
+- Migración SQLite 2 a 3 sin borrar notas.
+
+### Firma permanente
+Genera una clave privada en Android Studio o con `keytool -genkeypair -v -keystore parallel-brain.jks -alias parallelbrain -keyalg RSA -keysize 2048 -validity 10000`. Guarda la clave y contraseñas fuera de GitHub. Configura los secrets de Actions: PB_KEYSTORE_B64 (archivo JKS en Base64), PB_STORE_PASSWORD, PB_KEY_ALIAS, PB_KEY_PASSWORD. Nunca publiques estos valores. El workflow Signed release genera un APK verificado y publica Releases al crear un tag v*. La firma de una APK debug anterior no coincide necesariamente: exporta una copia antes de desinstalar y restáurala tras instalar la primera release. Conserva siempre la misma clave para futuras actualizaciones.
+
 ## 0.3.0
 - Paleta negro y rojo, tema oscuro por defecto en instalaciones nuevas; se respetan los ajustes anteriores.
 - Descripción con enlaces HTTP/HTTPS, enlaces Markdown, listas de viñetas y casillas `[ ]` / `[x]`. Los botones del editor insertan formatos y la vista previa permite marcar tareas. Las casillas de las tarjetas se guardan directamente en SQLite sin archivar automáticamente la nota.

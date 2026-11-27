@@ -18,7 +18,12 @@
    <Switch android:id="@+id/lockscreen" android:layout_width="match_parent" android:layout_height="64dp" android:layout_marginTop="16dp" android:text="Resumen en pantalla de bloqueo"/>
    <TextView android:id="@+id/permissions" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="12dp" android:gravity="center" android:text="Permisos de notificaciones"/>
    <TextView android:id="@+id/exact" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:gravity="center" android:text="Permitir alarmas exactas"/>
-   <TextView android:id="@+id/version" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="32dp" android:text="Parallel Brain · 0.3.0" android:textSize="12sp"/>
+   <Switch android:id="@+id/quiet_enabled" android:layout_width="match_parent" android:layout_height="56dp" android:text="Horario de descanso"/>
+   <TextView android:id="@+id/quiet_start" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:gravity="center" android:text="Desde 22:00" android:textSize="14sp"/>
+   <TextView android:id="@+id/quiet_end" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:gravity="center" android:text="Hasta 08:00" android:textSize="14sp"/>
+   <TextView android:id="@+id/backup_export" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:gravity="center" android:text="Exportar copia JSON" android:textSize="14sp"/>
+   <TextView android:id="@+id/backup_import" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:gravity="center" android:text="Importar copia JSON" android:textSize="14sp"/>
+   <TextView android:id="@+id/version" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="32dp" android:text="Parallel Brain · 0.4.0" android:textSize="12sp"/>
   </LinearLayout>
  </ScrollView>
 </LinearLayout>
