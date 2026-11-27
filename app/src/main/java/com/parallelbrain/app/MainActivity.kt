@@ -583,12 +583,15 @@ class MainActivity: Activity() {
   val description=EditText(this).apply{hint="Descripción opcional";setTextColor(ink);setHintTextColor(muted)}
   var preset=0
   val options=RadioGroup(this).apply{orientation=RadioGroup.HORIZONTAL}
-  listOf("Auto","Hoy","Mañana","Sin fecha").forEachIndexed{i,label->options.addView(RadioButton(this).apply{id=100+i;text=label;setTextColor(ink);textSize=12f})};options.check(100)
-  options.setOnCheckedChangeListener{_,id->preset=id-100}
+  val dateOptions=listOf("Auto","Hoy","Mañana","Sin fecha").map{label->
+   RadioButton(this).apply{id=View.generateViewId();text=label;setTextColor(ink);textSize=12f}
+  }
+  dateOptions.forEach{options.addView(it)}
+  options.check(dateOptions.first().id)
   val hint=TextView(this).apply{text="Auto: «Comprar leche mañana a las 10»";setTextColor(muted);textSize=12f}
   fun previewDate(){val parsed=if(preset==0)QuickDates.parse(input.text.toString()) else null;hint.text=parsed?.let{"Fecha detectada: "+Alerts.date(it.due,it.hasTime)} ?: when(preset){1->"Hoy a las 23:59";2->"Mañana a las 09:00";3->"Sin fecha límite";else->"Auto: «Comprar leche mañana a las 10»"}}
   input.addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){previewDate()};override fun afterTextChanged(s:Editable?){} })
-  options.setOnCheckedChangeListener{_,id->preset=id-100;previewDate()}
+  options.setOnCheckedChangeListener{_,id->preset=dateOptions.indexOfFirst{it.id==id}.coerceAtLeast(0);previewDate()}
   fun make():Reminder?{
    val value=input.text.toString().trim();if(value.isBlank()){input.error="Escribe un título";return null}
    val now=System.currentTimeMillis();val parsed=if(preset==0)QuickDates.parse(value,now) else null
