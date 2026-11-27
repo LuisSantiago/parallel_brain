@@ -2,6 +2,9 @@
 
 Recordatorios personales para Android, sin Internet, publicidad ni registro. Kotlin, vistas XML y SQLite nativos; sin dependencias externas de interfaz.
 
+## 0.6.1
+- Elimina las etiquetas y prioridades de la interfaz, búsqueda y filtros. Mantiene sus campos históricos en SQLite y copias para no perder datos. Desactiva el comportamiento urgente por prioridad y ordenación asociada; se conserva la frecuencia individual explícita.
+
 ## 0.6.0
 - Editor único para crear y editar, inspirado en un compositor: título y descripción en una superficie, iconos de adjuntos, listas, vista previa y dictado, fecha y hora accesibles, guardar en cabecera, opciones avanzadas plegadas con resumen.
 - Se elimina la interfaz y la creación de plantillas de descripción; no se modifican notas existentes.

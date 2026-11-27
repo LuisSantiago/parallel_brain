@@ -41,12 +41,9 @@ class MainActivity: Activity() {
  private var editorAdvanced=false
  private var editorPreview=false
  private var editorBaseline=""
- private var editPriority=1
- private var editTags=""
  private var editAttachments="[]"
  private var trashMode=false
  private var filter="Todo"
- private var tagFilter=""
  private val selected=mutableSetOf<Int>()
  private var undoNote:Reminder?=null
  private var player:android.media.MediaPlayer?=null
@@ -78,7 +75,7 @@ class MainActivity: Activity() {
   setTheme(if(dark)R.style.ParallelDark else R.style.ParallelLight)
   super.onCreate(state)
   store=Store(this)
-  archived=state?.getBoolean("archived") ?: false;query=state?.getString("query").orEmpty();trashMode=state?.getBoolean("trashMode") ?: false;filter=state?.getString("filter") ?: "Todo";tagFilter=state?.getString("tagFilter").orEmpty()
+  archived=state?.getBoolean("archived") ?: false;query=state?.getString("query").orEmpty();trashMode=state?.getBoolean("trashMode") ?: false;filter=state?.getString("filter") ?: "Todo"
   if(state?.getString("screen")=="settings") showSettings(false)
   else if(state?.getString("screen")=="editor") {
    val id=state.getInt("editId")
@@ -114,11 +111,11 @@ class MainActivity: Activity() {
  override fun onDestroy() { player?.release();draftPassword?.fill('\u0000');store.close();super.onDestroy() }
  override fun onSaveInstanceState(out:Bundle) {
   super.onSaveInstanceState(out)
-  out.putString("screen",screen);out.putBoolean("archived",archived);out.putString("query",query);out.putBoolean("trashMode",trashMode);out.putString("filter",filter);out.putString("tagFilter",tagFilter)
+  out.putString("screen",screen);out.putBoolean("archived",archived);out.putString("query",query);out.putBoolean("trashMode",trashMode);out.putString("filter",filter)
   if(screen=="editor") {
    out.putInt("editId",editing?.id ?: 0);out.putString("title",text(R.id.title_input).text.toString())
    out.putString("desc",text(R.id.description_input).text.toString());out.putLong("due",due ?: -1)
-   out.putInt("editInterval",editInterval);out.putInt("editRepeat",editRepeat);out.putInt("editDays",editDays);out.putBoolean("editorAdvanced",editorAdvanced);out.putBoolean("editorPreview",editorPreview);out.putString("editorBaseline",editorBaseline);out.putBoolean("editPinned",editPinned);out.putInt("editPriority",editPriority);out.putString("editTags",editTags);out.putString("editAttachments",editAttachments)
+   out.putInt("editInterval",editInterval);out.putInt("editRepeat",editRepeat);out.putInt("editDays",editDays);out.putBoolean("editorAdvanced",editorAdvanced);out.putBoolean("editorPreview",editorPreview);out.putString("editorBaseline",editorBaseline);out.putBoolean("editPinned",editPinned);out.putString("editAttachments",editAttachments)
    out.putBoolean("hasTime",hasTime);out.putLong("start",start);out.putBoolean("fromNow",fromNow)
   }
  }
@@ -126,7 +123,7 @@ class MainActivity: Activity() {
  override fun onBackPressed() {
   if(screen=="home" && (trashMode || selected.isNotEmpty())){trashMode=false;selected.clear();renderList(false)}else if(screen=="home") super.onBackPressed() else if(screen=="editor") closeEditor() else leaveScreen()
  }
- private fun editorSnapshot():String=org.json.JSONArray().apply{put(text(R.id.title_input).text.toString());put(text(R.id.description_input).text.toString());put(due ?: org.json.JSONObject.NULL);put(hasTime);put(if(fromNow)0L else start);put(fromNow);put(editInterval);put(editRepeat);put(editDays);put(editPinned);put(editPriority);put(editTags);put(editAttachments)}.toString()
+ private fun editorSnapshot():String=org.json.JSONArray().apply{put(text(R.id.title_input).text.toString());put(text(R.id.description_input).text.toString());put(due ?: org.json.JSONObject.NULL);put(hasTime);put(if(fromNow)0L else start);put(fromNow);put(editInterval);put(editRepeat);put(editDays);put(editPinned);put(editAttachments)}.toString()
  private fun closeEditor(){
   if(editorSnapshot()==editorBaseline){leaveScreen();return}
   AlertDialog.Builder(this).setTitle("¿Descartar cambios?").setMessage("Los cambios sin guardar se perderán.").setNegativeButton("Seguir editando",null).setPositiveButton("Descartar"){_,_->leaveScreen()}.show()
@@ -199,7 +196,7 @@ class MainActivity: Activity() {
   text(R.id.undo).visibility=if(undoNote==null)View.GONE else View.VISIBLE
   text(R.id.bulk).visibility=if(selected.isEmpty())View.GONE else View.VISIBLE
   text(R.id.bulk).text="Acciones · "+selected.size
-  text(R.id.filters).text=filter+(if(tagFilter.isBlank())"" else " · "+tagFilter)
+  text(R.id.filters).text=filter
   text(R.id.trash_view).text=if(trashMode)"Salir" else "Papelera"
   val a=text(R.id.active);val b=text(R.id.archived)
   a.text="Actuales · ${active.size}";b.text="Hechos · ${done.size}"
@@ -215,8 +212,8 @@ class MainActivity: Activity() {
   val items=base.filter { r->
    val date=r.due?.let{Calendar.getInstance().apply{timeInMillis=it}}
    val isToday=date!=null && date.get(Calendar.YEAR)==today.get(Calendar.YEAR) && date.get(Calendar.DAY_OF_YEAR)==today.get(Calendar.DAY_OF_YEAR)
-   val dateMatches=trashMode || when(filter){"Hoy"->isToday;"Próximos"->r.due!=null && r.due>System.currentTimeMillis() && !isToday;"Sin fecha"->r.due==null;"Urgentes"->r.priority==3;else->true}
-   dateMatches && (trashMode || tagFilter.isBlank() || r.tags.split(",").any{it.trim().equals(tagFilter,true)}) && (query.isBlank() || r.title.contains(query,true) || r.description.contains(query,true) || r.tags.contains(query,true))
+   val dateMatches=trashMode || when(filter){"Hoy"->isToday;"Próximos"->r.due!=null && r.due>System.currentTimeMillis() && !isToday;"Sin fecha"->r.due==null;else->true}
+   dateMatches && (query.isBlank() || r.title.contains(query,true) || r.description.contains(query,true))
   }
   if(items.isEmpty()) {
    val empty=TextView(this).apply {
@@ -252,7 +249,6 @@ class MainActivity: Activity() {
   val heading=TextView(this).apply { text=(if(r.pinned)"◆  " else "")+r.title;textSize=18f;setTextColor(ink);setTypeface(null,Typeface.BOLD) }
   card.addView(heading)
   if(Attachments.list(r.attachments).isNotEmpty())card.addView(TextView(this).apply{text="Adjuntos: "+Attachments.list(r.attachments).size;setTextColor(muted);textSize=12f})
-  if(r.priority!=1 || r.tags.isNotBlank())card.addView(TextView(this).apply{text=listOf(if(r.priority!=1)priorityName(r.priority) else "",r.tags).filter{it.isNotBlank()}.joinToString(" · ");setTextColor(accent);textSize=12f})
   if(r.completedAt>0 && r.archived)card.addView(TextView(this).apply{text="Hecho: "+Alerts.date(r.completedAt);setTextColor(muted);textSize=12f})
   if(r.description.isNotBlank() && !Preferences.compact(this)) {
    val notes=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setPadding(0,dp(6),0,0) }
@@ -286,11 +282,11 @@ class MainActivity: Activity() {
    else showEditor(r)
   }
   card.setOnLongClickListener {card.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);select(r.id);true}
-  if(selected.contains(r.id) || r.priority>=2)card.background=shape(surface,20,accent)
+  if(selected.contains(r.id))card.background=shape(surface,20,accent)
   val menu=TextView(this).apply{text="⋯  Más acciones";setTextColor(accent);textSize=12f;minHeight=dp(40);gravity=Gravity.CENTER_VERTICAL}
   menu.setOnClickListener{noteMenu(r)}
   card.addView(menu)
-  if(r.deletedAt==0L && !r.archived && filter=="Todo" && query.isBlank() && tagFilter.isBlank()){
+  if(r.deletedAt==0L && !r.archived && filter=="Todo" && query.isBlank()){
    val drag=TextView(this).apply{text="≡  Reordenar";setTextColor(muted);textSize=12f;minHeight=dp(40);gravity=Gravity.CENTER_VERTICAL}
    drag.setOnLongClickListener{it.startDragAndDrop(android.content.ClipData.newPlainText("reminder",r.id.toString()),View.DragShadowBuilder(card),r.id,0)}
    card.addView(drag)
@@ -319,8 +315,8 @@ class MainActivity: Activity() {
   editorAdvanced=state?.getBoolean("editorAdvanced") ?: false;editorPreview=state?.getBoolean("editorPreview") ?: false
   start=r?.start ?: System.currentTimeMillis();fromNow=r==null
   editInterval=r?.interval ?: 0;editRepeat=r?.repeat ?: 0;editDays=r?.days ?: 0;editPinned=r?.pinned ?: false
-  editPriority=r?.priority ?: 1;editTags=r?.tags.orEmpty();editAttachments=r?.attachments ?: "[]"
-  if(state!=null){editInterval=state.getInt("editInterval");editRepeat=state.getInt("editRepeat");editDays=state.getInt("editDays");editPinned=state.getBoolean("editPinned");editPriority=state.getInt("editPriority",1);editTags=state.getString("editTags").orEmpty();editAttachments=state.getString("editAttachments") ?: "[]"}
+  editAttachments=r?.attachments ?: "[]"
+  if(state!=null){editInterval=state.getInt("editInterval");editRepeat=state.getInt("editRepeat");editDays=state.getInt("editDays");editPinned=state.getBoolean("editPinned");editAttachments=state.getString("editAttachments") ?: "[]"}
   if(state!=null){due=state.getLong("due",-1).takeIf { it!=-1L };hasTime=state.getBoolean("hasTime");start=state.getLong("start");fromNow=state.getBoolean("fromNow")}
   layout(R.layout.activity_editor,animate)
   text(R.id.heading).text=if(r==null)"Nuevo recordatorio" else "Editar recordatorio";title(R.id.heading)
@@ -331,10 +327,6 @@ class MainActivity: Activity() {
   findViewById<View>(R.id.notes_preview).background=shape(surface,16)
   listOf(t,d).forEach { it.background=null;it.setTextColor(ink);it.setHintTextColor(muted);it.setPadding(dp(8),dp(10),dp(8),dp(10)) }
   t.setText(state?.getString("title") ?: r?.title.orEmpty());d.setText(state?.getString("desc") ?: r?.description.orEmpty())
-  editorRow(R.id.priority){AlertDialog.Builder(this).setItems(arrayOf("Baja","Normal","Alta","Urgente")){_,which->editPriority=which;text(R.id.priority).text="Prioridad: "+priorityName(which);text(R.id.repeat_hint).text="Cada "+(if(editInterval>0)editInterval else if(editPriority==3)5 else Preferences.minutes(this))+" min hasta completar.";refreshAdvancedSummary()}.show()}
-  text(R.id.priority).text="Prioridad: "+priorityName(editPriority)
-  editorRow(R.id.tags){val input=EditText(this).apply{setText(editTags);hint="Trabajo, personal…"};AlertDialog.Builder(this).setTitle("Etiquetas separadas por comas").setView(input).setPositiveButton("Guardar"){_,_->editTags=input.text.toString().take(1000);text(R.id.tags).text=editTags.ifBlank{"Etiquetas"};refreshAdvancedSummary()}.setNegativeButton("Cancelar",null).show()}
-  text(R.id.tags).text=editTags.ifBlank{"Etiquetas"}
   action(R.id.attach_photo){pickAttachment("image/*",107)}
   action(R.id.attach_audio){AlertDialog.Builder(this).setItems(arrayOf("Seleccionar audio","Grabar nota de voz")){_,which->if(which==0)pickAttachment("audio/*",108)else try{startActivityForResult(Intent(android.provider.MediaStore.Audio.Media.RECORD_SOUND_ACTION),108)}catch(e:android.content.ActivityNotFoundException){Toast.makeText(this,"No hay grabadora instalada",Toast.LENGTH_SHORT).show()}}.show()}
   renderAttachments()
@@ -398,7 +390,7 @@ class MainActivity: Activity() {
   editorRow(R.id.advanced_toggle){editorAdvanced=!editorAdvanced;renderAdvanced()}
   renderAdvanced()
   fun updateOptions() {
-   text(R.id.repeat_hint).text="Cada ${if(editInterval>0)editInterval else if(editPriority==3)5 else Preferences.minutes(this)} min hasta completar."
+   text(R.id.repeat_hint).text="Cada ${if(editInterval>0)editInterval else Preferences.minutes(this)} min hasta completar."
    text(R.id.personal_interval).text=if(editInterval==0)"Frecuencia: general" else "Frecuencia: $editInterval min"
    text(R.id.recurrence).text="Repetir: "+repeatName(editRepeat)
    text(R.id.pin_note).text=if(editPinned)"◆ Fijado" else "Fijar recordatorio"
@@ -458,7 +450,7 @@ class MainActivity: Activity() {
    val next=if(r==null || startAt!=r.start)maxOf(now,startAt) else r.next
    val sameDeadline=r!=null && r.due==end && r.dueHasTime==hasTime
    val latest=r?.let { store.find(it.id) }
-   val id=store.save(Reminder(r?.id ?: 0,name,d.text.toString().trim(),end,r?.archived ?: false,startAt,if(latest!=null && startAt==latest.start && editInterval==latest.interval)latest.next else next,hasTime,if(sameDeadline)latest?.deadlineNotified ?: false else false,editPinned,editInterval,editRepeat,editDays,if(latest!=null && startAt==latest.start)latest.snoozedUntil else 0,latest?.deletedAt ?: 0,latest?.completedAt ?: 0,editPriority,editTags,latest?.rank ?: 0,editAttachments))
+   val id=store.save(Reminder(r?.id ?: 0,name,d.text.toString().trim(),end,r?.archived ?: false,startAt,if(latest!=null && startAt==latest.start && editInterval==latest.interval)latest.next else next,hasTime,if(sameDeadline)latest?.deadlineNotified ?: false else false,editPinned,editInterval,editRepeat,editDays,if(latest!=null && startAt==latest.start)latest.snoozedUntil else 0,latest?.deletedAt ?: 0,latest?.completedAt ?: 0,latest?.priority ?: 1,latest?.tags.orEmpty(),latest?.rank ?: 0,editAttachments))
    Alerts.cancel(this,id);Alerts.rebuild(this);leaveScreen()
   }
   editorBaseline=state?.getString("editorBaseline") ?: editorSnapshot()
@@ -475,9 +467,7 @@ class MainActivity: Activity() {
   if(!fromNow && start>System.currentTimeMillis())details.add("Desde "+Alerts.date(start))
   if(editRepeat>0)details.add(repeatName(editRepeat))
   if(editInterval>0)details.add("Cada $editInterval min")
-  if(editPriority!=1)details.add(priorityName(editPriority))
   if(editPinned)details.add("Fijado")
-  if(editTags.isNotBlank())details.add(editTags)
   val v=text(R.id.advanced_summary)
   v.text=details.joinToString(" · ")
   v.visibility=if(!editorAdvanced && details.isNotEmpty())View.VISIBLE else View.GONE
@@ -583,7 +573,6 @@ class MainActivity: Activity() {
   undoNote=r
   window.decorView.postDelayed({if(undoNote===r){undoNote=null;if(screen=="home" && !isDestroyed)text(R.id.undo).visibility=View.GONE}},10000)
  }
- private fun priorityName(p:Int)=arrayOf("Baja","Normal","Alta","Urgente")[p.coerceIn(0,3)]
  private fun select(id:Int){if(!selected.add(id))selected.remove(id);renderList(false)}
  private fun bulkActions(){
   val rows=selected.mapNotNull{store.find(it)};AlertDialog.Builder(this).setItems(arrayOf("Completar o restaurar","Mover a papelera")){_,which->
@@ -608,10 +597,9 @@ class MainActivity: Activity() {
   }}.show()
  }
  private fun chooseFilter(){
-  val choices=arrayOf("Todo","Hoy","Próximos","Sin fecha","Urgentes","Por etiqueta")
+  val choices=arrayOf("Todo","Hoy","Próximos","Sin fecha")
   AlertDialog.Builder(this).setItems(choices){_,i->
-   if(i==5){val tags=store.all().flatMap{it.tags.split(",")}.map{it.trim()}.filter{it.isNotBlank()}.distinct().sorted();if(tags.isEmpty())Toast.makeText(this,"No hay etiquetas",Toast.LENGTH_SHORT).show()else AlertDialog.Builder(this).setItems(tags.toTypedArray()){_,j->tagFilter=tags[j];filter="Todo";renderList(false)}.show()}
-   else{tagFilter="";filter=choices[i];renderList(false)}
+   filter=choices[i];renderList(false)
   }.show()
  }
  private fun showCalendar(){

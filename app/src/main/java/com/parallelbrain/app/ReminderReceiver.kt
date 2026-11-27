@@ -25,7 +25,6 @@ object Alerts {
  fun channels(c: Context) {
   val n=manager(c)
   n.createNotificationChannel(NotificationChannel("active","Recordatorios activos",NotificationManager.IMPORTANCE_LOW).apply { lockscreenVisibility=Notification.VISIBILITY_PUBLIC })
-  n.createNotificationChannel(NotificationChannel("urgent","Avisos urgentes",NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility=Notification.VISIBILITY_PRIVATE;enableVibration(true);vibrationPattern=longArrayOf(0,250,150,500,150,250);setSound(android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI,android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build()) })
   n.createNotificationChannel(NotificationChannel("due","Avisos de recordatorios",NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility=Notification.VISIBILITY_PUBLIC;enableVibration(true) })
  }
  fun cancel(c: Context,id: Int) {
@@ -90,7 +89,7 @@ object Alerts {
   if(n.areNotificationsEnabled()) for(r in ready) {
    val body=listOf(r.description,date(r.due,r.dueHasTime)).filter { it.isNotBlank() }.joinToString("\n")
    val privateMode=Preferences.privateMode(c)
-   val builder=Notification.Builder(c,if(r.priority==3)"urgent" else "due").setSmallIcon(R.drawable.ic_reminder)
+   val builder=Notification.Builder(c,"due").setSmallIcon(R.drawable.ic_reminder)
     .setContentTitle(if(privateMode)"Recordatorio pendiente" else r.title).setContentText(if(privateMode)"Abre Parallel Brain" else date(r.due,r.dueHasTime)).setStyle(Notification.BigTextStyle().bigText(if(privateMode)"Abre Parallel Brain" else body))
     .setVisibility(if(privateMode)Notification.VISIBILITY_SECRET else Notification.VISIBILITY_PUBLIC).setContentIntent(openReminder(c,r.id)).setAutoCancel(true).setOnlyAlertOnce(false).setWhen(now)
     .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(c,R.drawable.ic_reminder),"Hecho",command(c,r.id,DONE)).build())

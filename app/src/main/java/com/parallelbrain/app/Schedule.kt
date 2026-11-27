@@ -4,7 +4,7 @@ import android.content.Context
 import java.util.Calendar
 
 object Schedule {
- fun interval(c:Context,r:Reminder)= (if(r.interval>0)r.interval else if(r.priority==3)5 else Preferences.minutes(c))*60_000L
+ fun interval(c:Context,r:Reminder)= (if(r.interval>0)r.interval else Preferences.minutes(c))*60_000L
  fun allowed(c:Context,at:Long):Long {
   if(!Preferences.quiet(c))return at
   val start=Preferences.quietStart(c);val end=Preferences.quietEnd(c)

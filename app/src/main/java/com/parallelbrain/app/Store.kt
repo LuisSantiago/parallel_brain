@@ -73,7 +73,7 @@ class Store(context: Context): SQLiteOpenHelper(context,"brain.db",null,4) {
  fun list(archived: Boolean): List<Reminder> = rows("deleted_at=0 AND archived=?",arrayOf(if(archived)"1" else "0"))
  fun trash():List<Reminder> = rows("deleted_at>0",null)
  fun all():List<Reminder> = rows(null,null)
- private fun rows(where:String?,args:Array<String>?):List<Reminder> = readableDatabase.query("reminders",null,where,args,null,null,"pinned DESC, CASE WHEN sort_rank=0 THEN 1 ELSE 0 END, sort_rank, priority DESC, due IS NULL, due, id DESC").use { c ->
+ private fun rows(where:String?,args:Array<String>?):List<Reminder> = readableDatabase.query("reminders",null,where,args,null,null,"pinned DESC, CASE WHEN sort_rank=0 THEN 1 ELSE 0 END, sort_rank, due IS NULL, due, id DESC").use { c ->
   buildList {
    while(c.moveToNext()) add(Reminder(c.getInt(0),c.getString(1),c.getString(2),if(c.isNull(3)) null else c.getLong(3),c.getInt(4)!=0,c.getLong(5),c.getLong(6),c.getInt(7)!=0,c.getInt(8)!=0,c.getInt(9)!=0,c.getInt(10),c.getInt(11),c.getInt(12),c.getLong(13),c.getLong(14),c.getLong(15),c.getInt(16),c.getString(17),c.getLong(18),c.getString(19)))
   }
