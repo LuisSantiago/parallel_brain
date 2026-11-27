@@ -25,6 +25,7 @@ object Alerts {
  fun channels(c: Context) {
   val n=manager(c)
   n.createNotificationChannel(NotificationChannel("active","Recordatorios activos",NotificationManager.IMPORTANCE_LOW).apply { lockscreenVisibility=Notification.VISIBILITY_PUBLIC })
+  n.createNotificationChannel(NotificationChannel("urgent","Avisos urgentes",NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility=Notification.VISIBILITY_PRIVATE;enableVibration(true);vibrationPattern=longArrayOf(0,250,150,500,150,250);setSound(android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI,android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build()) })
   n.createNotificationChannel(NotificationChannel("due","Avisos de recordatorios",NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility=Notification.VISIBILITY_PUBLIC;enableVibration(true) })
  }
  fun cancel(c: Context,id: Int) {
@@ -54,6 +55,9 @@ object Alerts {
   channels(c)
   val n=manager(c)
   if(items.isEmpty() || !Preferences.summary(c)) { n.cancel(SUMMARY);return }
+  if(Preferences.privateMode(c)) {
+   n.notify(SUMMARY,Notification.Builder(c,"active").setSmallIcon(R.drawable.ic_reminder).setContentTitle("Parallel Brain").setContentText("Tienes recordatorios pendientes").setVisibility(Notification.VISIBILITY_SECRET).setOngoing(true).setContentIntent(open(c)).build());return
+  }
   val style=Notification.InboxStyle()
   items.take(6).forEach { style.addLine(it.title+" · "+date(it.due,it.dueHasTime)) }
   if(items.size>6)style.setSummaryText("+ "+(items.size-6)+" más")
@@ -84,9 +88,10 @@ object Alerts {
   }
   if(n.areNotificationsEnabled()) for(r in ready) {
    val body=listOf(r.description,date(r.due,r.dueHasTime)).filter { it.isNotBlank() }.joinToString("\n")
-   val builder=Notification.Builder(c,"due").setSmallIcon(R.drawable.ic_reminder)
-    .setContentTitle(r.title).setContentText(date(r.due,r.dueHasTime)).setStyle(Notification.BigTextStyle().bigText(body))
-    .setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(openReminder(c,r.id)).setAutoCancel(true).setOnlyAlertOnce(false).setWhen(now)
+   val privateMode=Preferences.privateMode(c)
+   val builder=Notification.Builder(c,if(r.priority==3)"urgent" else "due").setSmallIcon(R.drawable.ic_reminder)
+    .setContentTitle(if(privateMode)"Recordatorio pendiente" else r.title).setContentText(if(privateMode)"Abre Parallel Brain" else date(r.due,r.dueHasTime)).setStyle(Notification.BigTextStyle().bigText(if(privateMode)"Abre Parallel Brain" else body))
+    .setVisibility(if(privateMode)Notification.VISIBILITY_SECRET else Notification.VISIBILITY_PUBLIC).setContentIntent(openReminder(c,r.id)).setAutoCancel(true).setOnlyAlertOnce(false).setWhen(now)
     .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(c,R.drawable.ic_reminder),"Hecho",command(c,r.id,DONE)).build())
     .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(c,R.drawable.ic_reminder),"Posponer",openReminder(c,r.id,true)).build())
     .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(c,R.drawable.ic_reminder),"Abrir",openReminder(c,r.id)).build())

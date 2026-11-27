@@ -2,6 +2,11 @@
 
 Recordatorios personales para Android, sin Internet, publicidad ni registro. Kotlin, vistas XML y SQLite nativos; sin dependencias externas de interfaz.
 
+## 0.5.0
+- Deslizamiento parcial con acciones, papelera, recuperación, borrado definitivo, selección múltiple, reordenación, deshacer (no recurrentes), prioridades, etiquetas, filtros, modo compacto, historial y calendario por día, duplicar.
+- Modo urgente con canal propio y frecuencia por defecto de 5 minutos. Modo privado de notificaciones y widget, sin bloquear la app.
+- Sin biometría ni estadísticas/gráficas. Migración SQLite 3 a 4.
+
 ## 0.4.0
 - Buscador global, fijados, agrupación por fecha, progreso de tareas, negro AMOLED, gesto y animaciones anteriores.
 - Notificaciones por nota con Hecho, Posponer (10 min, 1 h, mañana 09:00) y Abrir. Android puede exigir desbloquear para abrir el selector. Completar una nota recurrente archiva la ocurrencia y programa la siguiente.

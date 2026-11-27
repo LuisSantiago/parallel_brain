@@ -2,7 +2,7 @@ plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 android {
  namespace 'com.parallelbrain.app'
  compileSdk 35
- defaultConfig { applicationId 'com.parallelbrain.app'; minSdk 26; targetSdk 35; versionCode 4; versionName '0.4.0' }
+ defaultConfig { applicationId 'com.parallelbrain.app'; minSdk 26; targetSdk 35; versionCode 5; versionName '0.5.0' }
  signingConfigs {
   release {
    if (System.getenv('PB_KEYSTORE_PATH')) {
